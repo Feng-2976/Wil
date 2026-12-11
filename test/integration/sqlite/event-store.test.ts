@@ -39,13 +39,13 @@ test("applies versioned migrations idempotently across store restarts", async ()
 
   try {
     const firstStart = SqliteEventStore.open(databasePath);
-    assert.equal(firstStart.schemaVersion, 3);
+    assert.equal(firstStart.schemaVersion, 4);
     firstStart.migrate();
-    assert.equal(firstStart.schemaVersion, 3);
+    assert.equal(firstStart.schemaVersion, 4);
     firstStart.close();
 
     const secondStart = SqliteEventStore.open(databasePath);
-    assert.equal(secondStart.schemaVersion, 3);
+    assert.equal(secondStart.schemaVersion, 4);
     createSession(secondStart);
     secondStart.close();
   } finally {
@@ -110,7 +110,7 @@ test("upgrades a version 1 database while preserving events and idempotency data
 
     const store = SqliteEventStore.open(databasePath);
     try {
-      assert.equal(store.schemaVersion, 3);
+      assert.equal(store.schemaVersion, 4);
       const verifier = new Database(databasePath);
       try {
         const event = verifier.prepare(
@@ -141,6 +141,10 @@ test("upgrades a version 1 database while preserving events and idempotency data
           "SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'index' AND name = 'context_events_by_type'",
         ).get() as { count: number };
         assert.equal(index.count, 1);
+        const evidenceTable = verifier.prepare(
+          "SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'table' AND name = 'verification_evidence'",
+        ).get() as { count: number };
+        assert.equal(evidenceTable.count, 1);
       } finally {
         verifier.close();
       }
@@ -149,6 +153,41 @@ test("upgrades a version 1 database while preserving events and idempotency data
     }
   } finally {
     if (legacy.open) legacy.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("upgrades a version 3 database to version 4 and creates the evidence table", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "wil-sqlite-v3-upgrade-"));
+  const databasePath = join(directory, "state.sqlite");
+
+  try {
+    const initial = SqliteEventStore.open(databasePath);
+    createSession(initial, "session-v3");
+    initial.close();
+
+    const legacy = new Database(databasePath);
+    legacy.exec("DROP TABLE verification_evidence; PRAGMA user_version = 3;");
+    legacy.close();
+
+    const store = SqliteEventStore.open(databasePath);
+    try {
+      assert.equal(store.schemaVersion, 4);
+      assert.equal(store.listVerificationEvidence("session-v3", "task-v3").length, 0);
+      const verifier = new Database(databasePath);
+      try {
+        const table = verifier.prepare(
+          "SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'table' AND name = 'verification_evidence'",
+        ).get() as { count: number };
+        assert.equal(table.count, 1);
+        assert.equal((verifier.pragma("foreign_key_check") as unknown[]).length, 0);
+      } finally {
+        verifier.close();
+      }
+    } finally {
+      store.close();
+    }
+  } finally {
     await rm(directory, { recursive: true, force: true });
   }
 });

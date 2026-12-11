@@ -19,7 +19,7 @@
 
 默认分支为 `main`。工作分支命名为 `codex/<topic>`，使用 Pull Request 合并。提交标题遵循 Conventional Commits，推荐 `type(scope): summary`，例如 `feat(runtime): add task state store`、`docs(spec): clarify approval gate`。提交类型包括 `feat`、`fix`、`docs`、`spec`、`chore`、`build`、`ci`、`refactor`、`perf`、`test`、`revert` 和 `style`。标题使用英文小写类型，简洁描述变更。
 
-PR 说明动机、范围、验证命令及结果、未覆盖事项和文档变化。涉及需求时引用需求编号，涉及 UI 时附截图或录屏。合并前要求 `quality` 检查通过；仓库管理员应在 GitHub 分支规则中将该状态设为必需检查。
+PR 说明动机、范围、验证命令及结果、未覆盖事项和文档变化。涉及需求时引用需求编号，涉及 UI 时附截图或录屏。合并前要求 `quality` 与 `native-executor` 检查通过；仓库管理员应在 GitHub 分支规则中将这两个状态设为必需检查。
 
 ## 依赖与隐私
 

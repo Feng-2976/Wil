@@ -17,7 +17,7 @@ Wil（Word is Law，中文名“言出法随”）面向具备专业知识的软
 
 ## 仓库状态
 
-仓库正从设计阶段进入 Sprint 1 最小运行闭环。当前已有共享协议契约、Task 状态机、SQLite 事件存储、原子 Task 应用服务、自研 Agent loop、OpenAI Responses 适配器和 Windows Executor 核心原型。多模态引用、Workbench 集成、实际 Named Pipe ACL、Executor 持久化和产品端到端验收仍按 Sprint 计划推进。
+仓库正从设计阶段进入首版实现。已完成运行时契约、Task 状态机、SQLite 事件与验收证据存储、Task 应用服务、自研 Agent loop、OpenAI Responses mock 适配及 Windows Executor 核心原型。它们尚未全部接入 Code OSS Workbench。多模态引用、实际 Named Pipe ACL、ConPTY、Executor 跨重启核验、真实模型服务和产品端到端验收仍按 Sprint 计划推进。
 
 ## 本地检查
 

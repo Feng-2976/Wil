@@ -22,7 +22,7 @@ Wil 取自「Word is Law」，中文名为「言出法随」。项目的主旨�
 
 ## 开发日志与提交
 
-每次开发都记录开发日志。推送前核对开发日志、变更日志、`README.md` 和相关说明文档。默认分支为 `main`，主题分支采用 `codex/<topic>`，通过 PR 合并。提交标题使用 `type(scope): summary`，类型清单见 `CONTRIBUTING.md`，由 Commitlint 和 Husky 本地检查，并由 CI 复核 PR 提交。PR 须说明范围、验证结果与文档变化，具体要求见 WIL-DEC-001 第 12 节。合并到 `main` 须通过必需的 CI 状态检查。
+每次开发都记录开发日志。推送前核对开发日志、变更日志、`README.md` 和相关说明文档。默认分支为 `main`，主题分支采用 `codex/<topic>`，通过 PR 合并。提交标题使用 `type(scope): summary`，类型清单见 `CONTRIBUTING.md`，由 Commitlint 和 Husky 本地检查，并由 CI 复核 PR 提交。PR 须说明范围、验证结果与文档变化，具体要求见 WIL-DEC-001 第 12 节。合并到 `main` 须通过 `quality` 与 `native-executor` 状态检查。
 
 ## 隐私与本地排除
 

@@ -4,6 +4,7 @@ import { PROTOCOL_VERSION } from "../../../shared/contracts/types.ts";
 import type { EventEnvelope, EventSource, Identifier, JsonValue } from "../../../shared/contracts/types.ts";
 import { TASK_CONTROL_STATES, isTaskControlState } from "../../domain/index.ts";
 import type { TaskControlState } from "../../domain/index.ts";
+import type { VerificationEvidence } from "../../verification/model.ts";
 
 const TASK_CONTROL_STATE_SQL = TASK_CONTROL_STATES.map((state) => `'${state}'`).join(", ");
 
@@ -159,7 +160,40 @@ const MIGRATIONS = [
         AND json_type(requested.payload_json, '$.description') = 'text';
     `,
   },
+  {
+    version: 4,
+    sql: `
+      CREATE TABLE verification_evidence (
+        evidence_id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        task_id TEXT NOT NULL,
+        requirement_revision_id TEXT NOT NULL,
+        workspace_revision TEXT NOT NULL,
+        run_id TEXT,
+        operation_id TEXT,
+        command_or_method TEXT NOT NULL,
+        expected_result TEXT NOT NULL,
+        actual_result TEXT NOT NULL,
+        coverage_boundary TEXT NOT NULL,
+        execution_state TEXT NOT NULL CHECK (execution_state IN ('executed', 'not_run')),
+        status TEXT NOT NULL CHECK (status IN ('passed', 'failed', 'not_run', 'inconclusive')),
+        created_at TEXT NOT NULL,
+        CHECK (run_id IS NOT NULL OR operation_id IS NOT NULL),
+        CHECK (status != 'passed' OR execution_state = 'executed'),
+        CHECK (status != 'not_run' OR execution_state = 'not_run'),
+        CHECK (execution_state != 'not_run' OR status IN ('not_run', 'inconclusive')),
+        FOREIGN KEY (session_id, task_id) REFERENCES tasks(session_id, task_id)
+      ) STRICT;
+
+      CREATE INDEX verification_evidence_by_task
+        ON verification_evidence (session_id, task_id, created_at, evidence_id);
+      CREATE INDEX verification_evidence_by_revisions
+        ON verification_evidence (session_id, task_id, requirement_revision_id, workspace_revision);
+    `,
+  },
 ] as const;
+
+export type NewVerificationEvidence = VerificationEvidence;
 
 export interface CreateSessionInput {
   scope: Identifier;
@@ -361,6 +395,77 @@ export class SqliteEventStore {
        VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (session_id, task_id, event_id) DO NOTHING`,
     ).run(input.sessionId, input.taskId, input.eventId, markedAt, input.markedBy);
+  }
+
+  createVerificationEvidence(evidence: NewVerificationEvidence): void {
+    this.database.prepare(
+      `INSERT INTO verification_evidence (
+        evidence_id, session_id, task_id, requirement_revision_id, workspace_revision,
+        run_id, operation_id, command_or_method, expected_result, actual_result,
+        coverage_boundary, execution_state, status, created_at
+      ) VALUES (
+        @evidenceId, @sessionId, @taskId, @requirementRevisionId, @workspaceRevision,
+        @runId, @operationId, @commandOrMethod, @expectedResult, @actualResult,
+        @coverageBoundary, @executionState, @status, @createdAt
+      )`,
+    ).run({
+      evidenceId: evidence.evidenceId,
+      sessionId: evidence.sessionId,
+      taskId: evidence.taskId,
+      requirementRevisionId: evidence.requirementRevisionId,
+      workspaceRevision: evidence.workspaceRevision,
+      runId: evidence.runId ?? null,
+      operationId: evidence.operationId ?? null,
+      commandOrMethod: evidence.commandOrMethod,
+      expectedResult: evidence.expectedResult,
+      actualResult: evidence.actualResult,
+      coverageBoundary: evidence.coverageBoundary,
+      executionState: evidence.executionState,
+      status: evidence.status,
+      createdAt: evidence.createdAt,
+    });
+  }
+
+  listVerificationEvidence(sessionId: Identifier, taskId: Identifier): VerificationEvidence[] {
+    const rows = this.database.prepare(
+      `SELECT evidence_id, session_id, task_id, requirement_revision_id, workspace_revision,
+        run_id, operation_id, command_or_method, expected_result, actual_result,
+        coverage_boundary, execution_state, status, created_at
+       FROM verification_evidence
+       WHERE session_id = ? AND task_id = ?
+       ORDER BY created_at, evidence_id`,
+    ).all(sessionId, taskId) as Array<{
+      evidence_id: string;
+      session_id: string;
+      task_id: string;
+      requirement_revision_id: string;
+      workspace_revision: string;
+      run_id: string | null;
+      operation_id: string | null;
+      command_or_method: string;
+      expected_result: string;
+      actual_result: string;
+      coverage_boundary: string;
+      execution_state: VerificationEvidence["executionState"];
+      status: VerificationEvidence["status"];
+      created_at: string;
+    }>;
+    return rows.map((row) => ({
+      evidenceId: row.evidence_id,
+      sessionId: row.session_id,
+      taskId: row.task_id,
+      requirementRevisionId: row.requirement_revision_id,
+      workspaceRevision: row.workspace_revision,
+      ...(row.run_id === null ? {} : { runId: row.run_id }),
+      ...(row.operation_id === null ? {} : { operationId: row.operation_id }),
+      commandOrMethod: row.command_or_method,
+      expectedResult: row.expected_result,
+      actualResult: row.actual_result,
+      coverageBoundary: row.coverage_boundary,
+      executionState: row.execution_state,
+      status: row.status,
+      createdAt: row.created_at,
+    }));
   }
 
   appendContextEvent(input: AppendContextEventInput): EventEnvelope {

@@ -38,9 +38,11 @@
 | S1-04 | `runtime/application` | 用例处理、单写入事务和事件发布 | Task、ContextEvent、待决风险及响应原子提交；校验 revision 和用户确认。 | 完成 |
 | S1-05 | `runtime/agent`、`runtime/adapters/model` | 自研 loop、模型端口和首个模型适配 | Mock HTTP/SSE 验证文本流、结构化 ToolRequest 和取消；真实服务连接待凭据验证。 | 原型完成，集成进行中 |
 | S1-06 | `runtime/tools`、`native/executor` | 工具注册、策略、操作记录、Windows 执行器 | 核心及 Win32 进程控制可编译、测试；ACL 管道、ConPTY 输出和持久化待集成。 | 核心原型完成 |
-| S1-07 | `runtime/verification` | 需求、工作区修订、运行和验收证据 | 证据报告覆盖范围、实际结果和未执行项；接受交付前 Task 不完成。 | 未开始 |
+| S1-07 | `runtime/verification` | 需求、工作区修订、运行和验收证据 | 持久化测试方法、预期/实际结果、覆盖边界和执行状态；未执行不能标通过；修订不匹配时标记过期。 | 完成。当前修订由调用方提供 |
 
 **演示切片**：在隔离的 TypeScript 任务列表样例中，实现状态筛选并提交验证证据；未批准需求时写操作被阻止，结果未知时不自动重放，用户接受前任务不完成。
+
+**Sprint 1 实现边界**：运行时契约、Task 状态机、SQLite v1 至 v4 迁移、Task 命令事务、Agent loop、模型 Mock 适配、Executor 核心及证据服务已有可运行测试。上述模块尚未全部接入 Code OSS Workbench。实际 Named Pipe ACL、ConPTY、跨重启 Executor 核验和真实模型账号验证未完成，不能据此宣称产品闭环验收完成。
 
 ## Sprint 2：多模态上下文引用
 
@@ -90,7 +92,7 @@
 
 | 编号 | 主模块 | 工作项 | 完成条件 |
 | --- | --- | --- | --- |
-| S5-01 | Validation | SRS 需求追踪和端到端验收 | 每条首版需求具备可复现证据及未覆盖范围。 |
+| S5-01 | Validation | SRS 需求追踪和端到端验收 | 每条首版需求具备可复现证据及未覆盖范围；将当前修订来源接入证据服务。 |
 | S5-02 | Workbench/Release | 上游同步、许可证、Windows 安装恢复 | 干净环境可构建、安装、启动并恢复 Session。 |
 | S5-03 | Quality/metrics | 可访问性、可靠性和效能记录 | 至少十次同类任务数据本地可查，形成初始基线。 |
 | S5-04 | Repository | 发布准备和全量文档复核 | README、CHANGELOG、模块文档及开发日志与发布内容一致。 |
