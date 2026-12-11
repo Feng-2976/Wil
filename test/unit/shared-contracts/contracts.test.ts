@@ -47,6 +47,21 @@ test("requires Task association when Task revisions are supplied", () => {
   assert.ok(result.error.issues?.some((issue) => issue.path === "$.taskId" && issue.code === "required"));
 });
 
+test("returns structured validation errors for malformed expectedRevisions without throwing", () => {
+  for (const expectedRevisions of [null, [], "invalid"]) {
+    assert.doesNotThrow(() => {
+      const result = validateCommandEnvelope(command({
+        expectedRevisions: expectedRevisions as never,
+      }), acceptPayload);
+
+      assert.equal(result.ok, false);
+      if (!result.ok) {
+        assert.ok(result.error.issues?.some((issue) => issue.path === "$.expectedRevisions"));
+      }
+    });
+  }
+});
+
 test("rejects unsupported protocol major versions without echoing the input", () => {
   const secret = "private-api-key-value";
   const result = validateCommandEnvelope(command({
@@ -142,6 +157,8 @@ test("validates sequenced Session events with optional Task association", () => 
   };
 
   assert.equal(validateEventEnvelope(event, acceptPayload).ok, true);
+  assert.equal(validateEventEnvelope({ ...event, source: "model" }, acceptPayload).ok, true);
+  assert.equal(validateEventEnvelope({ ...event, source: "workbench" }, acceptPayload).ok, true);
   assert.equal(validateEventEnvelope({ ...event, sequence: 0 }, acceptPayload).ok, false);
   assert.equal(validateEventEnvelope({ ...event, occurredAt: "December 11, 2026" }, acceptPayload).ok, false);
   assert.equal(validateEventEnvelope({ ...event, occurredAt: "2026-02-31T00:00:00.000Z" }, acceptPayload).ok, false);

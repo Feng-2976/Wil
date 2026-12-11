@@ -1,0 +1,3 @@
+npx --no -- lint-staged
+git diff --cached --check
+npm run check:repo

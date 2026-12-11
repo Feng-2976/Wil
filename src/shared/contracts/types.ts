@@ -77,7 +77,15 @@ export interface ResponseEnvelope<T extends JsonValue = JsonValue> {
   result: CommandResult<T>;
 }
 
-export type EventSource = "user" | "agent" | "runtime" | "tool" | "executor" | "system";
+export type EventSource =
+  | "user"
+  | "agent"
+  | "model"
+  | "workbench"
+  | "runtime"
+  | "tool"
+  | "executor"
+  | "system";
 
 export interface EventEnvelope {
   protocolVersion: ProtocolVersion;

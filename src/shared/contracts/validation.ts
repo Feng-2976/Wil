@@ -20,6 +20,8 @@ const SAFE_PATH_PATTERN = /^\$?(?:\.[A-Za-z_][A-Za-z0-9_]*|\[\d+\])*$/;
 const EVENT_SOURCES = new Set<EventSource>([
   "user",
   "agent",
+  "model",
+  "workbench",
   "runtime",
   "tool",
   "executor",
@@ -219,8 +221,9 @@ export function validateCommandEnvelope(
 
   if (input.expectedRevisions !== undefined) {
     checkExpectedRevisions(input.expectedRevisions, issues);
-    const revisions = input.expectedRevisions as UnknownRecord;
-    if (("taskRevision" in revisions || "requirementRevision" in revisions || "workflowRevision" in revisions)
+    const revisions = isRecord(input.expectedRevisions) ? input.expectedRevisions : undefined;
+    if (revisions !== undefined
+      && ("taskRevision" in revisions || "requirementRevision" in revisions || "workflowRevision" in revisions)
       && !isIdentifier(input.taskId)) {
       addIssue(issues, "$.taskId", "required");
     }
